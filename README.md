@@ -1,29 +1,467 @@
-# Course Project: The Complete Smart Doorbell
+# The Complete Smart Doorbell — Edge AI | Team 06
 
-**AI255TBD Edge AI · Course Project (40 marks)** · Team of four · one ESP32-S3-DevKitC-1 N16R8 per team
+An end-to-end Edge AI smart doorbell built using the **ESP32-S3**, integrating on-device speech recognition, gesture recognition, real-time audio processing, quantised neural networks, intelligent door-control logic and battery-life prediction.
 
-**Final submission: 19 December 2026** (demo, viva, report and GitHub link).
+**Course:** AI255TBD — Edge AI  
+**Team:** 06  
+**Board:** ESP32-S3-DevKitC-1 (N16R8)  
+**Submission:** December 2026
 
-> **This project is all four of your assignments, put together into one working system.**
-> All semester you built a smart doorbell one part at a time. Now you assemble the parts and
-> show that the whole doorbell works: it notices a visitor, understands what they want,
-> decides what to do, tells the owner, and knows how long its battery will last.
+---
 
-| Part of the doorbell | Comes from | What you already have |
+## 1. Project Overview
+
+Traditional smart doorbells often depend on cloud processing to interpret visitor interactions. This project explores an edge-first alternative in which audio feature extraction, speech classification, gesture recognition and door-control decisions execute directly on an ESP32-S3.
+
+The system combines four Edge AI assignments into one integrated application:
+
+- **Assignment 1 — Battery Life Prediction:** Predicts remaining battery life using a trained neural network served through FastAPI.
+- **Assignment 2 — Audio Streaming and MFCC:** Streams audio from Python to the ESP32-S3 and extracts MFCC features on the board.
+- **Assignment 3 — Quantised Speech Recognition:** Deploys a custom quantised neural network for spoken-command recognition.
+- **Assignment 4 — Gesture Recognition and Hardware Analysis:** Deploys a gesture classifier and benchmarks model execution across memory placements and ESP-NN kernels.
+
+The final system processes a simulated five-minute day at the door, identifies visitor interactions, applies doorbell rules and sends compact decisions to a laptop-based home hub.
+
+## 2. System Architecture
+
+```text
+              PYTHON SIMULATION
+          Synthetic Audio + Motion
+             Audio: 16 kHz
+             Motion: 50 Hz
+                    |
+                    | USB / TinyUSB CDC
+                    v
+          +-----------------------+
+          |      ESP32-S3         |
+          |                       |
+          |  Audio Frame Buffer   |
+          |          |            |
+          |     MFCC Extraction  |
+          |          |            |
+          |   INT8 Word Model    |
+          |                       |
+          |   INT8 Gesture Model |
+          |          |            |
+          |   Detection + Rules  |
+          |          |            |
+          |    Action Decisions  |
+          +-----------+-----------+
+                      |
+                      | Compact decisions
+                      | (not raw audio/motion)
+                      v
+             +-------------------+
+             |   FASTAPI HUB     |
+             |                   |
+             | Visitor Counter   |
+             | DND State         |
+             | Reply Generation  |
+             |                   |
+             | Assignment 1 API  |
+             +-------------------+
+                      |
+                      v
+              Owner Notification
+              + Battery Estimate
+```
+
+### Processing distribution
+
+| Component | Execution location |
+|---|---|
+| Audio streaming | Laptop |
+| Motion streaming | Laptop |
+| MFCC extraction | ESP32-S3 |
+| Word classification | ESP32-S3 |
+| Gesture classification | ESP32-S3 |
+| Door-control logic | ESP32-S3 |
+| Visitor counting | Laptop hub |
+| Battery prediction | Assignment 1 model on laptop |
+| Owner reply | Laptop hub |
+
+The board transmits detections and decisions rather than raw sound and motion samples.
+
+## 3. Doorbell Interaction Logic
+
+The system recognises the following interactions:
+
+| Visitor interaction | System action |
+|---|---|
+| Wave | Visitor detected |
+| Knock | Visitor detected |
+| Say "go" within the awake window | Ring |
+| Say "on" | Leave a message |
+| Draw a circle | Leave a message |
+| Say "stop" or "off" | Cancel |
+| Shake | Urgent notification |
+| Tilt | Toggle Do Not Disturb |
+
+### Do Not Disturb
+
+The hub maintains the Do Not Disturb state.
+
+- Ring and message decisions are logged but held while DND is enabled.
+- Urgent notifications always pass through.
+- A subsequent tilt switches DND off.
+
+## 4. Hardware and Software Stack
+
+### Hardware
+
+- ESP32-S3-DevKitC-1 N16R8
+- 16 MB Flash
+- 8 MB PSRAM
+- USB connection to the development laptop
+
+### Software
+
+| Layer | Technology |
+|---|---|
+| Embedded development | Arduino IDE |
+| Microcontroller framework | ESP32 Arduino Core 3.3.12 |
+| Programming language | C++ |
+| Model development | Python |
+| Numerical processing | NumPy |
+| Model training | PyTorch |
+| Audio processing | MFCC |
+| Backend | FastAPI |
+| Communication | USB CDC using TinyUSB |
+| Model storage | NumPy NPZ and generated C++ headers |
+
+## 5. Audio Processing and Quantised Models
+
+### Audio pipeline
+
+The laptop streams synthetic audio at 16 kHz. The ESP32-S3 receives the audio stream, maintains its framing and buffering, and extracts MFCC features on-device.
+
+The word model operates on a 637-dimensional input, while the gesture model operates on a 600-dimensional input.
+
+### Model architectures
+
+| Model | Architecture | Quantisation |
 |---|---|---|
-| **The battery brain** | **Assignment 1**: How Long Will the Battery Last? | Your battery model and your FastAPI server |
-| **The ears** | **Assignment 2**: The Doorbell's Ears | Audio streamed from Python to the board, MFCC features computed on the board |
-| **The understanding** | **Assignment 3**: Quantised model deployment | Your own quantiser (PTQ, QAT) and int8 models that give the same answers on the board as in Python |
-| **The gestures and the hardware sense** | **Assignment 4**: Hardware analysis | Your gesture model, and knowing where models should live (flash, SRAM, PSRAM) and what runs them fastest (ESP-NN) |
+| Word recognition | 637 → 64 → 32 → 6 | QAT INT8 |
+| Gesture recognition | 600 → 64 → 32 → 6 | QAT INT8 |
 
-> **Read this first.** This kit is a template. It was tested, but your laptop and board are
-> not the ones it was tested on, so **things will break**, and that is part of the work.
-> The sound and motion are synthetic, as in the assignments. Do not chase a perfect score:
-> what matters is that your doorbell works as a system and that you can explain, with your own
-> measurements, every decision you made.
+### Model evaluation
 
-**Find your team number in `TEAMS.csv`.** Use only your own number.
+| Model | Float accuracy | QAT INT8 accuracy |
+|---|---:|---:|
+| Word model | 83.3% | 84.7% |
+| Gesture model | 90.8% | 93.3% |
 
+These are notebook model-evaluation results. They are distinct from the continuous-stream system metrics reported later.
+
+The exported model files are:
+
+- `model_word.npz`
+- `model_gesture.npz`
+
+The generated firmware headers are:
+
+- `doorbell_system/word_model.h`
+- `doorbell_system/gesture_model.h`
+
+## 6. Memory Placement and ESP-NN Benchmarking
+
+Both QAT INT8 models were benchmarked across Flash, SRAM and PSRAM, using C, ANSI and SIMD kernel configurations.
+
+### Word model
+
+Model size: **43,416 bytes**
+
+| Placement | C | ANSI | SIMD |
+|---|---:|---:|---:|
+| Flash | 4310 µs | 3040 µs | 2224 µs |
+| SRAM | 3641 µs | 2376 µs | 684 µs |
+| PSRAM | 4123 µs | 2850 µs | 1356 µs |
+
+### Gesture model
+
+Model size: **41,048 bytes**
+
+| Placement | C | ANSI | SIMD |
+|---|---:|---:|---:|
+| Flash | 4072 µs | 2863 µs | 2096 µs |
+| SRAM | 3433 µs | 2238 µs | 632 µs |
+| PSRAM | 3884 µs | 2684 µs | 1264 µs |
+
+**Final configured execution:** Flash + C kernel for both models.
+
+The SRAM + SIMD measurements are benchmark results, not the final active execution configuration.
+
+## 7. USB Streaming and Hardware Validation
+
+An initial Hardware CDC configuration produced an unreliable streaming test, with missing audio data and incomplete frame reception.
+
+The communication configuration was changed to **USB-OTG CDC using TinyUSB**. This resolved the streaming issue and enabled the full five-minute physical-board tests.
+
+### Final board configuration
+
+- ESP32-S3 Dev Module
+- ESP32 Arduino Core 3.3.12
+- USB Mode: USB-OTG (TinyUSB)
+- Upload Mode: USB-OTG CDC (TinyUSB)
+- PSRAM: OPI PSRAM
+- CPU frequency: 240 MHz
+- Flash: 16 MB
+
+### Five-minute streaming validation
+
+| Metric | Measured value |
+|---|---:|
+| Audio samples received | 4,800,000 |
+| Motion samples received | 15,000 |
+| Frames received successfully | 30,001 |
+| Feature frames | 14,999 |
+| Missing frames | 0 |
+| Bad CRC | 0 |
+| Bytes sent to board | 10,170,013 |
+
+The final physical-board tests completed without reported frame loss or CRC errors.
+
+## 8. Full-System Performance
+
+The system was tested on two different five-minute simulated days.
+
+### Day 1 — Full integration
+
+Day 1 used the improved gesture configuration (`gest_thr=0.9`, `gest_need=3`).
+
+| Metric | Result |
+|---|---:|
+| Word recall | 1.00 |
+| Word precision | 0.94 |
+| Gesture recall | 0.92 |
+| Gesture precision | 0.80 |
+| Action recall | 0.92 |
+| Action precision | 0.94 |
+| Average action delay | 0.633 s |
+| False wake-ups/hour | 24 |
+
+Correct actions: 33 out of 36.
+
+### Day 2 — Full integration
+
+Day 2 full integration used the baseline gesture configuration (`gest_thr=0.8`, `gest_need=2`).
+
+| Metric | Result |
+|---|---:|
+| Word recall | 0.91 |
+| Word precision | 0.71 |
+| Gesture recall | 0.70 |
+| Gesture precision | 0.59 |
+| Action recall | 0.61 |
+| Action precision | 0.87 |
+| Average action delay | 0.706 s |
+| False wake-ups/hour | 24 |
+
+Correct actions: 20 out of 33.
+
+**Evaluation note:** The two full-integration runs used different gesture settings. They demonstrate operation on two scenes but are not a controlled comparison of generalisation under identical settings.
+
+### Deliberate improvement experiment
+
+A separate threshold experiment increased gesture confidence and confirmation requirements:
+
+- Baseline: `gest_thr=0.8`, `gest_need=2`
+- Improved: `gest_thr=0.9`, `gest_need=3`
+
+The experiment reduced false gesture detections and improved precision, but also increased detection delay and did not improve every action class on Day 2.
+
+This illustrates the trade-off between precision, recall and response latency.
+
+## 9. End-to-End Battery Prediction and Home Hub
+
+The home hub integrates the Assignment 1 battery prediction model through its FastAPI server.
+
+The battery model uses:
+
+- Battery voltage
+- Temperature
+- Rings per day
+- Wi-Fi RSSI
+- Battery age
+
+The hub receives board decisions, updates the visitor count, requests a battery-life estimate and generates a reply for the owner.
+
+The final integration used the actual Assignment 1 API rather than the mock battery formula.
+
+The hub was configured with `HUB_LM=none`, so owner replies were generated using the implemented template-based response system.
+
+### Integration endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Check hub status |
+| `POST /start` | Initialise a simulated day |
+| `POST /event` | Process a board decision |
+| `GET /log` | Retrieve visitor and event logs |
+
+The integrated runs demonstrated battery prediction requests, visitor counting, DND handling, held notifications and urgent notification delivery.
+
+## 10. Resource Utilisation
+
+During the Day 1 full integration run:
+
+| Processing stage | Time | Share of 300 s |
+|---|---:|---:|
+| MFCC extraction | 26.829 s | 8.94% |
+| Word model | 6.480 s | 2.16% |
+| Gesture model | 6.132 s | 2.04% |
+| Detection and door rules | 0.006 s | <0.01% |
+| Sending results | 0.008 s | <0.01% |
+| Framing, CRC and buffers | 90.030 s | 30.01% |
+| **Total busy time** | **129.484 s** | **43.16%** |
+
+The remaining time was spent waiting for incoming data.
+
+The measured processing time is useful for understanding the workload, but it is not a direct power measurement. Energy estimation must use an explicitly stated ESP32-S3 datasheet power assumption.
+
+## 11. Limitations and Responsible AI
+
+- Audio and motion are synthetically generated; performance on real visitors, microphones and environmental noise needs further validation.
+- Day 2 action recall demonstrates that performance can vary across scenes.
+- Gesture threshold tuning involves a precision–recall and latency trade-off.
+- Battery predictions are model estimates, not direct measurements of remaining battery energy.
+- Template-based replies are used in the final integration; no external LLM is required.
+- Only compact detections and decisions leave the board, reducing exposure of raw audio and motion data.
+- A real deployment would require testing across different voices, accents, movement styles, lighting, background noise and device orientations.
+
+## 12. Repository Structure
+
+```text
+Complete-Smart-Doorbell-EdgeAI-Team06/
+│
+├── doorbell_system/
+│   ├── doorbell_system.ino
+│   ├── door_logic.h
+│   ├── features.h
+│   ├── mlp.h
+│   ├── word_model.h
+│   └── gesture_model.h
+│
+├── hub/
+│   ├── app.py
+│   └── reply.py
+│
+├── project_models.ipynb
+├── project_models_out.ipynb
+├── model_word.npz
+├── model_gesture.npz
+│
+├── play_scene.py
+├── door_scene.py
+├── doorbell_twin.py
+├── board_check.py
+├── board_link.py
+├── export_model.py
+├── features.py
+├── score_scene.py
+│
+├── team_audio.py
+├── team_motion.py
+├── speech_pool.npz
+├── scene_06.npz
+├── scene_06_day2.npz
+├── scene_06_truth.json
+├── scene_06_day2_truth.json
+│
+├── run_06_*.json
+├── requirements.txt
+└── README.md
+```
+
+## 13. Running the Project
+
+### Python environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Export models
+
+```bash
+python export_model.py model_word.npz --as word
+python export_model.py model_gesture.npz --as gesture
+```
+
+Open `doorbell_system/doorbell_system.ino` in Arduino IDE, select the ESP32-S3 configuration described above and upload the firmware.
+
+### Start the Assignment 1 battery API
+
+In a separate terminal, from the Assignment 1 repository:
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+### Start the home hub
+
+From the Smart Doorbell project directory:
+
+```bash
+A1_URL=http://127.0.0.1:8001 HUB_LM=none \
+uvicorn hub.app:app --host 127.0.0.1 --port 8000
+```
+
+### Run the integrated scene
+
+Replace the serial port with the port assigned to your board:
+
+```bash
+python play_scene.py \
+  --team 6 \
+  --port /dev/cu.usbmodem94A990D2EE901 \
+  --hub http://127.0.0.1:8000 \
+  --day 1 \
+  --tag day1_full_hub_integration
+```
+
+For Day 2:
+
+```bash
+python play_scene.py \
+  --team 6 \
+  --port /dev/cu.usbmodem94A990D2EE901 \
+  --hub http://127.0.0.1:8000 \
+  --day 2 \
+  --tag day2_full_hub_integration
+```
+
+### Score a run
+
+```bash
+python score_scene.py run_06_day1_full_hub_integration.json \
+  --truth scene_06_truth.json
+
+python score_scene.py run_06_day2_day2_full_hub_integration.json \
+  --truth scene_06_day2_truth.json
+```
+
+## 14. Key Deliverables
+
+- Executed model-development notebook
+- Custom quantisation functions and QAT INT8 models
+- ESP32-S3 firmware
+- On-device MFCC extraction
+- Word and gesture inference
+- USB streaming and board validation
+- Memory placement and kernel benchmarks
+- FastAPI home hub
+- Assignment 1 battery prediction integration
+- Baseline and improved experiments
+- Two full five-minute integrated test records
+
+---
+
+**Team 06 — Edge AI Course Project, 2026**
+
+Repository: https://github.com/janvishegde/Complete-Smart-Doorbell-EdgeAI-Team06
 ---
 
 ## 1. The complete doorbell
