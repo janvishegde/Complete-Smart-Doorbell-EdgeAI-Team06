@@ -1,0 +1,172 @@
+{
+ "word": {
+  "true": 16,
+  "found": 17,
+  "correct": 16,
+  "missed": 0,
+  "false": 1,
+  "recall": 1.0,
+  "precision": 0.941,
+  "latency_avg_s": 0.497,
+  "missed_list": [],
+  "false_list": [
+   [
+    113.59,
+    "on"
+   ]
+  ]
+ },
+ "gesture": {
+  "true": 26,
+  "found": 35,
+  "correct": 23,
+  "missed": 3,
+  "false": 12,
+  "recall": 0.885,
+  "precision": 0.657,
+  "latency_avg_s": 0.614,
+  "missed_list": [
+   [
+    144.257,
+    "tilt"
+   ],
+   [
+    205.607,
+    "tilt"
+   ],
+   [
+    224.682,
+    "knock"
+   ]
+  ],
+  "false_list": [
+   [
+    26.0,
+    "shake"
+   ],
+   [
+    54.2,
+    "shake"
+   ],
+   [
+    60.0,
+    "wave"
+   ],
+   [
+    64.0,
+    "shake"
+   ],
+   [
+    96.6,
+    "wave"
+   ],
+   [
+    129.399,
+    "wave"
+   ],
+   [
+    144.2,
+    "circle"
+   ],
+   [
+    146.4,
+    "shake"
+   ],
+   [
+    161.0,
+    "circle"
+   ],
+   [
+    205.6,
+    "circle"
+   ],
+   [
+    215.8,
+    "wave"
+   ],
+   [
+    280.2,
+    "circle"
+   ]
+  ]
+ },
+ "actions": {
+  "true": 36,
+  "taken": 36,
+  "correct": 32,
+  "missed": 4,
+  "false": 4,
+  "recall": 0.889,
+  "precision": 0.889,
+  "latency_avg_s": 0.586,
+  "per_action": {
+   "cancel": {
+    "true": 5,
+    "correct": 5,
+    "false": 0
+   },
+   "dnd": {
+    "true": 4,
+    "correct": 2,
+    "false": 0
+   },
+   "message": {
+    "true": 2,
+    "correct": 2,
+    "false": 0
+   },
+   "ring": {
+    "true": 3,
+    "correct": 2,
+    "false": 0
+   },
+   "urgent": {
+    "true": 6,
+    "correct": 6,
+    "false": 0
+   },
+   "visitor": {
+    "true": 16,
+    "correct": 15,
+    "false": 4
+   }
+  },
+  "missed_list": [
+   [
+    144.257,
+    "dnd"
+   ],
+   [
+    205.607,
+    "dnd"
+   ],
+   [
+    224.682,
+    "visitor"
+   ],
+   [
+    228.259,
+    "ring"
+   ]
+  ],
+  "false_list": [
+   [
+    60.0,
+    "visitor"
+   ],
+   [
+    96.6,
+    "visitor"
+   ],
+   [
+    129.399,
+    "visitor"
+   ],
+   [
+    215.8,
+    "visitor"
+   ]
+  ]
+ },
+ "false_wakes_per_hour": 48.0
+}

@@ -1,0 +1,14 @@
+.venv/
+.venv-py311/
+__pycache__/
+*.py[cod]
+.DS_Store
+.ipynb_checkpoints/
+*.log
+.env
+
+# Local backup firmware headers
+*_demo_backup.h
+
+# Local backup and invalid test runs
+run_*_invalid_backup.json

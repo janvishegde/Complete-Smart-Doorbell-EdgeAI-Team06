@@ -1,0 +1,233 @@
+{
+ "word": {
+  "true": 11,
+  "found": 14,
+  "correct": 10,
+  "missed": 1,
+  "false": 4,
+  "recall": 0.909,
+  "precision": 0.714,
+  "latency_avg_s": 0.452,
+  "missed_list": [
+   [
+    104.58,
+    "go"
+   ]
+  ],
+  "false_list": [
+   [
+    53.39,
+    "on"
+   ],
+   [
+    149.99,
+    "stop"
+   ],
+   [
+    151.19,
+    "go"
+   ],
+   [
+    172.39,
+    "on"
+   ]
+  ]
+ },
+ "gesture": {
+  "true": 23,
+  "found": 27,
+  "correct": 16,
+  "missed": 7,
+  "false": 11,
+  "recall": 0.696,
+  "precision": 0.593,
+  "latency_avg_s": 0.739,
+  "missed_list": [
+   [
+    10.298,
+    "wave"
+   ],
+   [
+    78.603,
+    "knock"
+   ],
+   [
+    120.327,
+    "wave"
+   ],
+   [
+    132.187,
+    "knock"
+   ],
+   [
+    201.833,
+    "knock"
+   ],
+   [
+    220.956,
+    "tilt"
+   ],
+   [
+    268.073,
+    "knock"
+   ]
+  ],
+  "false_list": [
+   [
+    73.6,
+    "tilt"
+   ],
+   [
+    79.8,
+    "circle"
+   ],
+   [
+    93.2,
+    "wave"
+   ],
+   [
+    221.2,
+    "circle"
+   ],
+   [
+    223.6,
+    "shake"
+   ],
+   [
+    228.2,
+    "circle"
+   ],
+   [
+    238.0,
+    "wave"
+   ],
+   [
+    249.6,
+    "circle"
+   ],
+   [
+    264.8,
+    "shake"
+   ],
+   [
+    268.8,
+    "circle"
+   ],
+   [
+    278.6,
+    "circle"
+   ]
+  ]
+ },
+ "actions": {
+  "true": 33,
+  "taken": 23,
+  "correct": 20,
+  "missed": 13,
+  "false": 3,
+  "recall": 0.606,
+  "precision": 0.87,
+  "latency_avg_s": 0.706,
+  "per_action": {
+   "cancel": {
+    "true": 3,
+    "correct": 2,
+    "false": 0
+   },
+   "dnd": {
+    "true": 5,
+    "correct": 4,
+    "false": 1
+   },
+   "message": {
+    "true": 3,
+    "correct": 2,
+    "false": 0
+   },
+   "ring": {
+    "true": 5,
+    "correct": 1,
+    "false": 0
+   },
+   "urgent": {
+    "true": 2,
+    "correct": 2,
+    "false": 0
+   },
+   "visitor": {
+    "true": 15,
+    "correct": 9,
+    "false": 2
+   }
+  },
+  "missed_list": [
+   [
+    10.298,
+    "visitor"
+   ],
+   [
+    78.603,
+    "visitor"
+   ],
+   [
+    82.828,
+    "message"
+   ],
+   [
+    104.58,
+    "ring"
+   ],
+   [
+    120.327,
+    "visitor"
+   ],
+   [
+    123.37,
+    "cancel"
+   ],
+   [
+    132.187,
+    "visitor"
+   ],
+   [
+    135.725,
+    "ring"
+   ],
+   [
+    201.833,
+    "visitor"
+   ],
+   [
+    205.835,
+    "ring"
+   ],
+   [
+    220.956,
+    "dnd"
+   ],
+   [
+    268.073,
+    "visitor"
+   ],
+   [
+    271.393,
+    "ring"
+   ]
+  ],
+  "false_list": [
+   [
+    73.6,
+    "dnd"
+   ],
+   [
+    93.2,
+    "visitor"
+   ],
+   [
+    238.0,
+    "visitor"
+   ]
+  ]
+ },
+ "false_wakes_per_hour": 24.0
+}
